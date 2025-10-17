@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Online Math Practice — Dynamic Generator (NCERT Chapters)</title>
+<style>
+  :root{--accent:#4da6ff;--card:#151515;--muted:#bbb}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:Segoe UI,Arial,sans-serif;
+    background-image:linear-gradient(rgba(0,0,0,0.8),rgba(0,0,0,0.8)),url('https://img.freepik.com/free-photo/blackboard-inscribed-with-scientific-formulas-calculations_1150-19413.jpg?w=1260');
+    background-size:cover;background-position:center;color:#f0f0f0;padding:28px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  }
+  .app{width:100%;max-width:1024px;display:grid;grid-template-columns:1fr;gap:18px}
+  .card{background:rgba(20,20,20,0.95);border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,0.6);backdrop-filter:blur(6px)}
+  .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2fb3ff);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#062}
+  h1{margin:0;font-size:1.15rem;color:var(--accent)}
+  .muted{color:var(--muted);font-size:0.92rem}
+  .nav{display:flex;gap:8px}
+  .tab-btn{background:#222;color:#bbb;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+  .tab-btn.active{background:var(--accent);color:white}
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-weight:600;color:#ccc;margin-top:10px}
+  select,input,textarea,button{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #333;background:#0f0f0f;color:#fff;box-sizing:border-box}
+  .btn{background:var(--accent);border:none;color:#042;font-weight:700;cursor:pointer}
+  .problem{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;margin-top:10px;font-size:1.05rem}
+  .steps{margin-top:12px;padding:12px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+  .step{margin-bottom:8px}
+  .answer{margin-top:12px;font-weight:800;color:#9fffbf}
+  .footer{text-align:right;color:var(--muted);font-size:0.85rem;padding-top:6px}
+  .small{font-size:0.9rem}
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="card topbar">
+      <div class="brand">
+        <div class="logo">π</div>
+        <div>
+          <h1>🧮 Online Math Practice — NCERT Chapters</h1>
+          <div class="muted small">Infinite generated questions by Class → Chapter → Difficulty</div>
+        </div>
+      </div>
+      <div class="nav" role="tablist" aria-label="Main tabs">
+        <button id="mcqTab" class="tab-btn active">MCQ</button>
+        <button id="solveTab" class="tab-btn">QUESTIONS</button>
+      </div>
+    </div>
+
+    <div class="grid card">
+      <!-- MAIN -->
+      <div>
+        <!-- MCQ -->
+        <section id="mcqSection">
+          <label for="classSelect">Choose Class:</label>
+          <select id="classSelect"></select>
+
+          <label for="chapterSelect">Choose Chapter / Topic:</label>
+          <select id="chapterSelect"></select>
+
+          <label for="difficultySelect">Choose Difficulty:</label>
+          <select id="difficultySelect">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn" id="getMCQBtn">🎯 Get Question</button>
+            <button id="nextMCQBtn">Next</button>
+          </div>
+
+          <div class="problem" id="mcqArea">Select class & chapter, then click "Get Question"</div>
+        </section>
+
+        <!-- SOLVE -->
+        <section id="solveSection" style="display:none">
+          <label for="solveClass">Choose Class:</label>
+          <select id="solveClass"></select>
+
+          <label for="solveChapter">Choose Chapter / Topic:</label>
+          <select id="solveChapter"></select>
+
+          <label for="solveDifficulty">Choose Difficulty:</label>
+          <select id="solveDifficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn" id="getSolveBtn">📘 Show Solve Problem</button>
+            <button id="nextSolveBtn">Next</button>
+          </div>
+
+          <div class="problem" id="solveArea">Pick a class, topic & difficulty, then click "Show Solve Problem"</div>
+        </section>
+      </div>
+
+      <!-- SIDE -->
+      <aside>
+        <div class="card" style="padding:12px;margin-bottom:12px">
+          <div class="muted">Hints</div>
+          <ul class="muted small">
+            <li>Both tabs generate new problems on each click.</li>
+            <li>Difficulty affects number ranges and complexity.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="muted">Last Problem</div>
+          <div id="problemList" class="muted small" style="margin-top:8px">No problem yet.</div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="card footer">Made by PS</div>
+  </div>
+
+<script>
+/* ---------------- COMPLETE NCERT/CBSE-STYLE CHAPTER LISTS  (Classes 1–12) ---------------- */
+const chaptersByClass = {
+  "1": [
+    "Counting & Number Names",
+    "Addition",
+    "Subtraction",
+    "Shapes & Patterns",
+    "Measurement (Length, Weight)",
+    "Time & Money"
+  ],
+  "2": [
+    "Numbers to 100",
+    "Addition & Subtraction",
+    "Simple Multiplication",
+    "Simple Division",
+    "Shapes",
+    "Measurement & Data"
+  ],
+  "3": [
+    "Large Numbers",
+    "Addition & Subtraction (3-digit)",
+    "Multiplication",
+    "Division",
+    "Fractions (intro)",
+    "Shapes & Perimeter",
+    "Time & Money"
+  ],
+  "4": [
+    "Number System (large numbers)",
+    "Decimals (intro)",
+    "Factors & Multiples",
+    "Basic Geometry (angles, polygons)",
+    "Area & Perimeter",
+    "Data Handling"
+  ],
+  "5": [
+    "Decimals & Fractions",
+    "Factors & Multiples",
+    "Introduction to Algebraic Thinking",
+    "Geometry (angles, shapes)",
+    "Volume & Area",
+    "Ratio basics"
+  ],
+  "6": [
+    "Knowing Our Numbers",
+    "Whole Numbers",
+    "Playing with Numbers",
+    "Basic Geometrical Ideas",
+    "Understanding Elementary Shapes",
+    "Integers",
+    "Fractions",
+    "Decimals",
+    "Data Handling",
+    "Mensuration",
+    "Algebra",
+    "Ratio and Proportion",
+    "Symmetry",
+    "Practical Geometry"
+  ],
+  "7": [
+    "Integers",
+    "Fractions and Decimals",
+    "Data Handling",
+    "Simple Equations",
+    "Lines and Angles",
+    "Triangles and Its Properties",
+    "Congruence of Triangles",
+    "Comparing Quantities",
+    "Rational Numbers",
+    "Practical Geometry",
+    "Perimeter and Area",
+    "Algebraic Expressions",
+    "Exponents and Powers",
+    "Symmetry",
+    "Visualising Solid Shapes"
+  ],
+  "8": [
+    "Rational Numbers",
+    "Linear Equations in One Variable",
+    "Understanding Quadrilaterals",
+    "Practical Geometry",
+    "Data Handling",
+    "Squares and Square Roots",
+    "Cubes and Cube Roots",
+    "Comparing Quantities",
+    "Algebraic Expressions and Identities",
+    "Mensuration",
+    "Exponents and Powers",
+    "Direct and Inverse Proportions",
+    "Factorisation",
+    "Introduction to Graphs",
+    "Playing with Numbers"
+  ],
+  "9": [
+    "Number Systems",
+    "Polynomials",
+    "Coordinate Geometry",
+    "Linear Equations in Two Variables",
+    "Introduction to Euclid’s Geometry",
+    "Lines and Angles",
+    "Triangles",
+    "Quadrilaterals",
+    "Areas of Parallelograms and Triangles",
+    "Circles",
+    "Constructions",
+    "Heron’s Formula",
+    "Surface Areas and Volumes",
+    "Statistics",
+    "Probability"
+  ],
+  "10": [
+    "Real Numbers",
+    "Polynomials",
+    "Pair of Linear Equations in Two Variables",
+    "Quadratic Equations",
+    "Arithmetic Progressions",
+    "Triangles",
+    "Coordinate Geometry",
+    "Introduction to Trigonometry",
+    "Some Applications of Trigonometry",
+    "Circles",
+    "Constructions",
+    "Areas Related to Circles",
+    "Surface Areas and Volumes",
+    "Statistics",
+    "Probability"
+  ],
+  "11": [
+    "Sets",
+    "Relations and Functions",
+    "Trigonometric Functions",
+    "Principle of Mathematical Induction",
+    "Complex Numbers and Quadratic Equations",
+    "Linear Inequalities",
+    "Permutations and Combinations",
+    "Binomial Theorem",
+    "Sequences and Series",
+    "Straight Lines",
+    "Conic Sections (Intro)",
+    "Three Dimensional Geometry (Intro)",
+    "Limits and Derivatives (Intro)",
+    "Mathematical Reasoning",
+    "Statistics (Intro)",
+    "Probability (Intro)"
+  ],
+  "12": [
+    "Relations and Functions",
+    "Inverse Trigonometric Functions",
+    "Matrices and Determinants",
+    "Continuity and Differentiability",
+    "Applications of Derivatives",
+    "Integrals",
+    "Applications of Integrals",
+    "Differential Equations",
+    "Vector Algebra",
+    "Three Dimensional Geometry",
+    "Linear Programming",
+    "Probability",
+    "Trigonometric Identities & Equations",
+    "Conic Sections (detailed)"
+  ]
+};
+
+/* ---------------- Utilities & generator helpers ---------------- */
+function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function uniqueShuffle(arr){ const s=Array.from(new Set(arr)); for(let i=s.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [s[i],s[j]]=[s[j],s[i]];} return s; }
+
+/* ---------- Populate class & chapter dropdowns ---------- */
+const classSelect = document.getElementById('classSelect');
+const chapterSelect = document.getElementById('chapterSelect');
+const solveClass = document.getElementById('solveClass');
+const solveChapter = document.getElementById('solveChapter');
+
+function populateClassOptions(){
+  classSelect.innerHTML=''; solveClass.innerHTML='';
+  Object.keys(chaptersByClass).forEach(c=>{
+    const o1 = document.createElement('option'); o1.value = c; o1.text = 'Class '+c;
+    const o2 = o1.cloneNode(true);
+    classSelect.appendChild(o1); solveClass.appendChild(o2);
+  });
+}
+function populateChaptersFor(fromSelectId, toSelectEl){
+  const cls = document.getElementById(fromSelectId).value;
+  const arr = chaptersByClass[cls] || [];
+  toSelectEl.innerHTML='';
+  arr.forEach(ch=>{ const o=document.createElement('option'); o.value=ch; o.text=ch; toSelectEl.appendChild(o); });
+}
+populateClassOptions();
+populateChaptersFor('classSelect', chapterSelect);
+populateChaptersFor('solveClass', solveChapter);
+
+classSelect.addEventListener('change', ()=> populateChaptersFor('classSelect', chapterSelect));
+solveClass.addEventListener('change', ()=> populateChaptersFor('solveClass', solveChapter));
+
+/* ---------- Tab switching ---------- */
+const mcqTab = document.getElementById('mcqTab');
+const solveTab = document.getElementById('solveTab');
+const mcqSection = document.getElementById('mcqSection');
+const solveSection = document.getElementById('solveSection');
+
+mcqTab.addEventListener('click', ()=>{
+  mcqSection.style.display='block'; solveSection.style.display='none';
+  mcqTab.classList.add('active'); solveTab.classList.remove('active');
+});
+solveTab.addEventListener('click', ()=>{
+  mcqSection.style.display='none'; solveSection.style.display='block';
+  solveTab.classList.add('active'); mcqTab.classList.remove('active');
+});
+
+/* ---------- Problem generator (same engine as before) ---------- */
+/* generateProblem(class, chapter, difficulty) -> { q, answer, steps } */
+function generateProblem(cls, chapter, difficulty){
+  const ranges = {
+    easy: { small: [1,10], med: [2,20] },
+    medium: { small: [5,50], med: [10,100] },
+    hard: { small: [50,300], med: [30,400] }
+  };
+  const range = ranges[difficulty] || ranges['medium'];
+  const ch = (chapter||'').toLowerCase();
+
+  function genArithmetic(){
+    const a = randInt(...range.small);
+    const b = randInt(...range.small);
+    const ops = ['+','-','×','÷'];
+    let op = pick(ops);
+    if(difficulty==='easy') op = pick(['+','-','×']);
+    if(op==='÷'){ const prod = a * b; return { q: `${prod} ÷ ${b} = ?`, answer: prod/b, steps: [`${prod} ÷ ${b} = ${prod/b}`] }; }
+    if(op==='×'){ return { q: `${a} × ${b} = ?`, answer: a*b, steps: [`${a} × ${b} = ${a*b}`] }; }
+    if(op==='+'){ return { q: `${a} + ${b} = ?`, answer: a+b, steps: [`${a} + ${b} = ${a+b}`] }; }
+    return { q: `${a} - ${b} = ?`, answer: a-b, steps: [`${a} - ${b} = ${a-b}`] }; 
+  }
+
+  function genFraction(){
+    const num = randInt(...range.small);
+    const den = randInt(Math.max(2,range.small[0]), Math.max(3,range.small[1]));
+    const val = num/den;
+    return { q: `Express ${num}/${den} as a decimal (round to 3 dp).`, answer: String(Number(val.toFixed(3))), steps: [`${num} ÷ ${den} = ${val.toFixed(6)}`, `Rounded to 3 dp: ${val.toFixed(3)}`] };
+  }
+
+  function genLinearEq(){
+    const a = randInt(1,9);
+    const b = randInt(1,20);
+    const x = 'x';
+    const c = a*randInt(1,10)+b;
+    return { q: `Solve for ${x}: ${a}${x} + ${b} = ${c}`, answer: `x = ${(c - b)/a}`, steps: [`Subtract ${b}: ${a}${x} = ${c - b}`, `Divide by ${a}: ${x} = ${(c - b)/a}`] };
+  }
+
+  function genQuadratic(){
+    const r1 = randInt(1,9), r2 = randInt(1,9);
+    const b = -(r1+r2), c = r1*r2;
+    return { q: `Find roots of x² ${b>=0?'+':'-'} ${Math.abs(b)}x ${c>=0?'+':'-'} ${Math.abs(c)} = 0`, answer: `x = ${r1} or ${r2}`, steps: [`Form factors (x - ${r1})(x - ${r2}) = 0`, `So x = ${r1}, ${r2}`] };
+  }
+
+  function genGeometry(){
+    if(/triangle/.test(ch)){
+      const base = randInt(...range.small); const height = randInt(...range.small);
+      const area = 0.5 * base * height;
+      return { q: `Area of triangle with base ${base} and height ${height}.`, answer: String(area), steps: [`Area = 1/2 × base × height = 0.5 × ${base} × ${height} = ${area}`] };
+    }
+    if(/circle/.test(ch)){
+      const r = randInt(...range.small);
+      return { q: `Area of a circle with radius ${r} (give answer as multiple of π).`, answer: `${r*r}π`, steps: [`Area = π r² = π × ${r}² = ${r*r}π`] };
+    }
+    const l = randInt(...range.small), w = randInt(...range.small);
+    return { q: `Perimeter of rectangle length ${l} and width ${w}.`, answer: String(2*(l+w)), steps: [`Perimeter = 2 × (length + width) = 2 × (${l} + ${w}) = ${2*(l+w)}`] };
+  }
+
+  function genTrigo(){
+    const a = pick([30,45,60]);
+    if(a===30) return { q: `sin(30°) = ?`, answer: `1/2`, steps: [`sin(30°) = 1/2`] };
+    if(a===45) return { q: `tan(45°) = ?`, answer: `1`, steps: [`tan(45°) = 1`] };
+    return { q: `cos(60°) = ?`, answer: `1/2`, steps: [`cos(60°) = 1/2`] };
+  }
+
+  function genCalculus(){
+    const n = randInt(2,5);
+    return { q: `Differentiate: f(x) = x^${n}`, answer: `f'(x) = ${n}x^${n-1}`, steps: [`Using power rule: d/dx x^n = n x^(n-1)`, `So f'(x) = ${n} x^${n-1}`] };
+  }
+
+  // Decide generator based on class & chapter keyword
+  const ci = parseInt(cls);
+  if(ci <= 5){
+    if(/shape|geometry|area|perimeter/.test(ch)) return genGeometry();
+    if(/fraction|decimal/.test(ch)) return genFraction();
+    return genArithmetic();
+  }
+  if(ci <= 8){
+    if(/fraction/.test(ch)) return genFraction();
+    if(/equation|algebra|linear/.test(ch)) return genLinearEq();
+    if(/triangle|circle|geometry|mensuration|area|perimeter/.test(ch)) return genGeometry();
+    return genArithmetic();
+  }
+  if(ci <= 10){
+    if(/quadratic|polynomial|factor|factorisation|roots/.test(ch)) return genQuadratic();
+    if(/trig|trigon|sin|cos|tan/.test(ch)) return genTrigo();
+    if(/geometry|mensuration|circle|triangle|area/.test(ch)) return genGeometry();
+    if(/algebra|equation|linear|pair|system/.test(ch)) return genLinearEq();
+    return genArithmetic();
+  }
+  // 11-12
+  if(ci >= 11){
+    if(/calculus|derivative|differentiation/.test(ch)) return genCalculus();
+    if(/trigon|trig|sin|cos|tan/.test(ch)) return genTrigo();
+    if(/matrix|matrices|determinant/.test(ch)){
+      const a=randInt(1,9), b=randInt(1,9), c=randInt(1,9), d=randInt(1,9);
+      return { q: `Determinant of [[${a},${b}],[${c},${d}]]`, answer: String(a*d - b*c), steps: [`det = ${a}×${d} - ${b}×${c} = ${a*d - b*c}`] };
+    }
+    return genArithmetic();
+  }
+  return genArithmetic();
+}
+
+/* ---------- MCQ options builder ---------- */
+function buildMCQOptions(correct){
+  const opts=[String(correct)];
+  const num = Number(correct);
+  if(!isNaN(num)){
+    const deltas = uniqueShuffle([1,2,3,4,5,7,10,12,15]);
+    let i=0;
+    while(opts.length<4){
+      const d = deltas[i++] || Math.floor(Math.random()*10)+1;
+      const candidate = String(num + (Math.random()<0.5 ? d : -d));
+      if(!opts.includes(candidate)) opts.push(candidate);
+    }
+  } else {
+    opts.push(correct + ' '); opts.push('None of these'); opts.push('Cannot be determined');
+  }
+  return uniqueShuffle(opts).slice(0,4);
+}
+
+/* ---------- Rendering ---------- */
+const mcqArea = document.getElementById('mcqArea');
+const solveArea = document.getElementById('solveArea');
+const problemList = document.getElementById('problemList');
+
+function renderMCQ(problem){
+  const options = buildMCQOptions(problem.answer);
+  let html = `<strong>${problem.q}</strong><br><br>`;
+  options.forEach((opt,i)=> html += `<div style="margin:6px 0"><label><input type="radio" name="mcqOpt" value="${opt}"> ${opt}</label></div>`);
+  html += `<div style="margin-top:10px"><button class="btn" id="checkMCQ">Check Answer</button></div>`;
+  mcqArea.innerHTML = html;
+  document.getElementById('checkMCQ').onclick = ()=>{
+    const sel = Array.from(document.getElementsByName('mcqOpt')).find(r=>r.checked);
+    if(!sel){ alert('Pick an option'); return; }
+    if(String(sel.value) == String(problem.answer)) mcqArea.innerHTML += `<div style="color:lightgreen;margin-top:8px">✅ Correct!</div>`;
+    else mcqArea.innerHTML += `<div style="color:pink;margin-top:8px">❌ Incorrect — Correct: ${problem.answer}</div>`;
+  };
+  problemList.textContent = `MCQ: ${problem.q} — Ans: ${problem.answer}`;
+}
+
+function renderSolve(problem){
+  let html = `<strong>${problem.q}</strong>`;
+  html += `<div class="steps" id="stepsBlock" style="display:none">`;
+  (problem.steps || []).forEach((s,i)=> html += `<div class="step">${i+1}. ${s}</div>`);
+  html += `</div>`;
+  html += `<div class="answer" id="finalAns" style="display:none">Answer: ${problem.answer}</div>`;
+  html += `<div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="showStepsBtn">Show Steps</button><button id="showAnsBtn">Show Answer</button></div>`;
+  solveArea.innerHTML = html;
+  document.getElementById('showStepsBtn').onclick = ()=> document.getElementById('stepsBlock').style.display = 'block';
+  document.getElementById('showAnsBtn').onclick = ()=> document.getElementById('finalAns').style.display = 'block';
+  problemList.textContent = `Solve: ${problem.q} — Ans: ${problem.answer}`;
+}
+
+/* ---------- Button wiring: infinite generation ---------- */
+document.getElementById('getMCQBtn').addEventListener('click', ()=>{
+  const cls = document.getElementById('classSelect').value;
+  const chap = document.getElementById('chapterSelect').value;
+  const diff = document.getElementById('difficultySelect').value;
+  const p = generateProblem(cls, chap, diff);
+  renderMCQ(p);
+});
+document.getElementById('nextMCQBtn').addEventListener('click', ()=> document.getElementById('getMCQBtn').click());
+
+document.getElementById('getSolveBtn').addEventListener('click', ()=>{
+  const cls = document.getElementById('solveClass').value;
+  const chap = document.getElementById('solveChapter').value;
+  const diff = document.getElementById('solveDifficulty').value;
+  const p = generateProblem(cls, chap, diff);
+  renderSolve(p);
+});
+document.getElementById('nextSolveBtn').addEventListener('click', ()=> document.getElementById('getSolveBtn').click());
+
+/* ---------- initial state ---------- */
+mcqSection.style.display = 'block';
+solveSection.style.display = 'none';
+</script>
+</body>
+</html>
